@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Clock Control Panel</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    :root {
+      --ink: #272343;
+      --muted: #7b7890;
+      --primary: #6c5ce7;
+      --primary-light: #a29bfe;
+      --surface: rgba(255,255,255,.94);
+      --soft: #f5f3fb;
+      --line: #e9e6f2;
+      --success: #00b894;
+    }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: var(--ink);
+      background: linear-gradient(135deg, #74b9ff, #a29bfe, #fd79a8);
+      background-size: 220% 220%;
+      animation: gradientMove 14s ease-in-out infinite alternate;
+      overflow-x: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      opacity: .22;
+      pointer-events: none;
+      z-index: -1;
+      animation: float 7s ease-in-out infinite;
+    }
+
+    body::before {
+      background: #ffeaa7;
+      top: -70px;
+      left: -60px;
+    }
+
+    body::after {
+      background: #55efc4;
+      right: -65px;
+      bottom: -70px;
+      animation-delay: -3s;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 430px;
+      padding: 28px;
+      border: 2px solid rgba(255,255,255,.7);
+      border-radius: 28px;
+      background: var(--surface);
+      box-shadow: 0 25px 65px rgba(39,35,67,.22);
+      backdrop-filter: blur(14px);
+      animation: cardIn .65s cubic-bezier(.2,.85,.25,1.15);
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .clock-icon {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 10px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-radius: 22px;
+      background: #fff4c7;
+      font-size: 34px;
+      box-shadow: 0 7px 0 rgba(39,35,67,.07);
+      animation: iconFloat 3s ease-in-out infinite;
+      cursor: pointer;
+      transition: transform .2s ease;
+      user-select: none;
+    }
+
+    .clock-icon:hover {
+      transform: rotate(-6deg) scale(1.06);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 27px;
+      letter-spacing: -.6px;
+    }
+
+    .subtitle {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .section {
+      margin-bottom: 22px;
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .section-title strong {
+      font-size: 13px;
+    }
+
+    .section-title small {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .mode-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+    }
+
+    button {
+      font-family: inherit;
+    }
+
+    .mode-button {
+      border: 0;
+      border-radius: 17px;
+      padding: 13px 5px 11px;
+      background: var(--soft);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: inset 0 -3px 0 rgba(39,35,67,.055);
+      transition:
+        transform .18s ease,
+        background .18s ease,
+        color .18s ease,
+        box-shadow .18s ease;
+    }
+
+    .mode-button .emoji {
+      display: block;
+      font-size: 25px;
+      margin-bottom: 5px;
+      transition: transform .2s ease;
+    }
+
+    .mode-button:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 17px rgba(39,35,67,.12);
+    }
+
+    .mode-button:hover .emoji {
+      transform: translateY(-2px) rotate(-5deg);
+    }
+
+    .mode-button:active {
+      transform: translateY(1px);
+    }
+
+    .mode-button.active {
+      color: white;
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      box-shadow: 0 8px 18px rgba(108,92,231,.27);
+      animation: selected .4s ease;
+    }
+
+    .mode-button.active .emoji {
+      animation: littleBounce .5s ease;
+    }
+
+    .mode-status {
+      min-height: 18px;
+      margin-top: 10px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    hr {
+      border: 0;
+      border-top: 2px dashed var(--line);
+      margin: 23px 0;
+    }
+
+    select,
+    input {
+      width: 100%;
+      margin-bottom: 9px;
+      padding: 13px 14px;
+      border: 2px solid var(--line);
+      border-radius: 15px;
+      background: #faf9fd;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 650;
+      outline: none;
+      transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+    }
+
+    select:focus,
+    input:focus {
+      border-color: var(--primary-light);
+      background: white;
+      box-shadow: 0 0 0 4px rgba(162,155,254,.15);
+      transform: translateY(-1px);
+    }
+
+    .main-button {
+      width: 100%;
+      border: 0;
+      border-radius: 15px;
+      padding: 13px;
+      background: var(--ink);
+      color: white;
+      font-size: 13px;
+      font-weight: 850;
+      cursor: pointer;
+      box-shadow: 0 5px 0 rgba(39,35,67,.16);
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+
+    .main-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px rgba(39,35,67,.17);
+    }
+
+    .main-button:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(39,35,67,.16);
+    }
+
+    .main-button.success {
+      background: var(--success);
+      animation: successPop .35s ease;
+    }
+
+    .status {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 7px;
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .online-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 0 5px rgba(0,184,148,.1);
+      animation: pulse 1.8s infinite;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 23px;
+      width: min(390px, calc(100% - 30px));
+      padding: 13px 16px;
+      border-radius: 16px;
+      background: var(--ink);
+      color: white;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 750;
+      box-shadow: 0 15px 35px rgba(39,35,67,.28);
+      opacity: 0;
+      transform: translate(-50%, 90px);
+      transition: .32s cubic-bezier(.2,.85,.25,1.15);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .wiggle {
+      animation: wiggle .45s ease;
+    }
+
+    @keyframes gradientMove {
+      from { background-position: 0% 45%; }
+      to { background-position: 100% 55%; }
+    }
+
+    @keyframes float {
+      0%,100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-15px) scale(1.06); }
+    }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(25px) scale(.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes iconFloat {
+      0%,100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    @keyframes selected {
+      0% { transform: scale(.94); }
+      65% { transform: scale(1.04); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes littleBounce {
+      0%,100% { transform: translateY(0); }
+      40% { transform: translateY(-5px) rotate(-5deg); }
+      70% { transform: translateY(1px) rotate(3deg); }
+    }
+
+    @keyframes successPop {
+      0% { transform: scale(.97); }
+      60% { transform: scale(1.025); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes pulse {
+      0%,100% { transform: scale(1); }
+      50% { transform: scale(1.35); }
+    }
+
+    @keyframes wiggle {
+      0%,100% { transform: translateX(0); }
+      25% { transform: translateX(-5px) rotate(-2deg); }
+      75% { transform: translateX(5px) rotate(2deg); }
+    }
+
+
+    .time-panel {
+      padding: 15px;
+      border-radius: 18px;
+      background: #faf9fd;
+      border: 2px solid var(--line);
+    }
+
+    .time-now {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .time-now strong {
+      display: block;
+      font-size: 25px;
+      letter-spacing: .5px;
+    }
+
+    .time-now span {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: capitalize;
+    }
+
+    .time-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .time-action {
+      margin-top: 9px;
+    }
+
+    .sync-button {
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 13px; }
+      .card { padding: 22px 18px; border-radius: 24px; }
+    }
+  
+    .alarm-time-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .alarm-time-grid input {
+      margin-bottom: 0;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .alarm-colon {
+      font-size: 22px;
+      font-weight: 800;
+      color: #636e72;
+    }
+
+  </style>
+
+  <script type="module">
+    import {
+      initializeApp
+    } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+
+    import {
+      getDatabase,
+      ref,
+      set
+    } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+    const firebaseConfig = {
+      databaseURL:
+        "https://jam-piyawrrr-default-rtdb.asia-southeast1.firebasedatabase.app/"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.remove("show");
+      void toast.offsetWidth;
+      toast.classList.add("show");
+
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2200);
+    }
+
+    function buttonSuccess(button, originalText) {
+      button.classList.add("success");
+      button.textContent = "✓ Terkirim";
+
+      setTimeout(() => {
+        button.classList.remove("success");
+        button.textContent = originalText;
+      }, 1400);
+    }
+
+    window.setMode = function(mode) {
+      set(ref(db, "kontrol/mode"), mode)
+        .then(() => {
+          document.querySelectorAll(".mode-button")
+            .forEach(btn => btn.classList.remove("active"));
+
+          const selectedButton =
+            document.querySelector(`.mode-button[data-mode="${mode}"]`);
+
+          if (selectedButton) {
+            selectedButton.classList.add("active");
+          }
+
+          const modeNames = {
+            0: "Jam Biasa",
+            1: "Stopwatch",
+            2: "Set Alarm"
+          };
+
+          document.getElementById("modeStatus").textContent =
+            "Mode aktif: " + modeNames[mode];
+
+          showToast("Mode berhasil diubah");
+        })
+        .catch((error) => {
+          showToast("Gagal mengganti mode");
+          console.error(error);
+        });
+    };
+
+    window.ubahWallpaper = function() {
+      const wp = document.getElementById("pilihWallpaper").value;
+      const button = document.getElementById("wallpaperButton");
+
+      set(ref(db, "kontrol/wallpaper"), parseInt(wp))
+        .then(() => {
+          buttonSuccess(button, "🎨 Kirim Wallpaper");
+          showToast("Wallpaper berhasil dikirim");
+        })
+        .catch((error) => {
+          showToast("Gagal mengirim wallpaper");
+          console.error(error);
+        });
+    };
+
+    window.setAlarm = function() {
+      const jam = document.getElementById("jamAlarm").value;
+      const menit = document.getElementById("menitAlarm").value;
+
+      if (
+        jam === "" ||
+        menit === "" ||
+        Number(jam) < 0 ||
+        Number(jam) > 23 ||
+        Number(menit) < 0 ||
+        Number(menit) > 59
+      ) {
+        showToast("Masukkan jam 0-23 dan menit 0-59");
+        return;
+      }
+
+      const jamValue = Number(jam);
+      const menitValue = Number(menit);
+
+      Promise.all([
+        set(ref(db, "kontrol/jam_alarm"), jamValue),
+        set(ref(db, "kontrol/menit_alarm"), menitValue)
+      ])
+      .then(() => {
+        const button = document.getElementById("alarmButton");
+        buttonSuccess(button, "✓ Alarm Tersimpan");
+
+        showToast(
+          "Alarm diatur ke " +
+          String(jamValue).padStart(2, "0") +
+          ":" +
+          String(menitValue).padStart(2, "0")
+        );
+      })
+      .catch((error) => {
+        showToast("Gagal menyimpan alarm");
+        console.error(error);
+      });
+    };
+
+
+    const timezoneConfig = {
+      "Asia/Jakarta": { label: "WIB • Asia/Jakarta", offset: 7 },
+      "Asia/Makassar": { label: "WITA • Asia/Makassar", offset: 8 },
+      "Asia/Jayapura": { label: "WIT • Asia/Jayapura", offset: 9 }
+    };
+
+    function getSelectedTimezone() {
+      return document.getElementById("timezoneSelect").value;
+    }
+
+    function getTimezoneDate(timezone) {
+      const offset = timezoneConfig[timezone].offset;
+      return new Date(Date.now() + offset * 60 * 60 * 1000);
+    }
+
+    function pad2(value) {
+      return String(value).padStart(2, "0");
+    }
+
+    function updateTimePreview() {
+      const timezone = getSelectedTimezone();
+      const date = getTimezoneDate(timezone);
+      const dayName = new Intl.DateTimeFormat("id-ID", {
+        weekday: "long",
+        timeZone: "UTC"
+      }).format(date);
+
+      document.getElementById("currentTime").textContent =
+        `${pad2(date.getUTCHours())}:${pad2(date.getUTCMinutes())}:${pad2(date.getUTCSeconds())}`;
+
+      document.getElementById("currentDate").textContent =
+        `${dayName}, ${pad2(date.getUTCDate())}/${pad2(date.getUTCMonth() + 1)}/${date.getUTCFullYear()}`;
+
+      const input = document.getElementById("manualDateTime");
+      if (!input.dataset.userEditing) {
+        input.value =
+          `${date.getUTCFullYear()}-${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())}` +
+          `T${pad2(date.getUTCHours())}:${pad2(date.getUTCMinutes())}`;
+      }
+    }
+
+    function manualDateToEpoch(value, timezone) {
+      const match = value.match(
+        /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/
+      );
+
+      if (!match) return null;
+
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+      const hour = Number(match[4]);
+      const minute = Number(match[5]);
+
+      const offset = timezoneConfig[timezone].offset;
+      return Math.floor(
+        (Date.UTC(year, month - 1, day, hour, minute, 0) -
+          offset * 60 * 60 * 1000) / 1000
+      );
+    }
+
+    window.syncInternetTime = function() {
+      const timezone = getSelectedTimezone();
+
+      Promise.all([
+        set(ref(db, "kontrol/timezone"), timezone),
+        set(ref(db, "kontrol/sync_ntp"), true)
+      ])
+      .then(() => {
+        showToast("Sinkronisasi internet diminta");
+      })
+      .catch((error) => {
+        showToast("Gagal meminta sinkronisasi");
+        console.error(error);
+      });
+    };
+
+    window.setManualTime = function() {
+      const timezone = getSelectedTimezone();
+      const value = document.getElementById("manualDateTime").value;
+      const epoch = manualDateToEpoch(value, timezone);
+
+      if (epoch === null) {
+        showToast("Tanggal dan jam belum valid");
+        return;
+      }
+
+      Promise.all([
+        set(ref(db, "kontrol/timezone"), timezone),
+        set(ref(db, "kontrol/epoch"), epoch)
+      ])
+      .then(() => {
+        const button = document.getElementById("manualTimeButton");
+        buttonSuccess(button, "✓ Atur Waktu");
+        showToast("Tanggal dan jam berhasil dikirim");
+      })
+      .catch((error) => {
+        showToast("Gagal mengatur waktu");
+        console.error(error);
+      });
+    };
+
+    window.clockIconClick = function() {
+      const icon = document.getElementById("clockIcon");
+      icon.classList.remove("wiggle");
+      void icon.offsetWidth;
+      icon.classList.add("wiggle");
+    };
+
+    setInterval(updateTimePreview, 1000);
+    window.addEventListener("load", updateTimePreview);
+  </script>
+</head>
+
+<body>
+
+  <main class="card">
+
+    <header class="header">
+      <div id="clockIcon" class="clock-icon" onclick="clockIconClick()">🕒</div>
+      <h1>Smart Clock</h1>
+      <p class="subtitle">Control panel untuk smart clock</p>
+    </header>
+
+    <section class="section">
+      <div class="section-title">
+        <strong>🕐 Waktu & Tanggal</strong>
+        <small>sinkronisasi jam</small>
+      </div>
+
+      <div class="time-panel">
+        <div class="time-now">
+          <strong id="currentTime">00:00:00</strong>
+          <span id="currentDate">Memuat waktu...</span>
+        </div>
+
+        <select id="timezoneSelect" onchange="updateTimePreview()">
+          <option value="Asia/Jakarta">🇮🇩 WIB • Asia/Jakarta</option>
+          <option value="Asia/Makassar">🇮🇩 WITA • Asia/Makassar</option>
+          <option value="Asia/Jayapura">🇮🇩 WIT • Asia/Jayapura</option>
+        </select>
+
+        <button
+          class="main-button sync-button time-action"
+          onclick="syncInternetTime()">
+          🌐 Sinkronkan dari Internet
+        </button>
+
+        <div class="time-grid">
+          <input
+            id="manualDateTime"
+            type="datetime-local"
+            step="60"
+            oninput="this.dataset.userEditing='true'"
+          >
+        </div>
+
+        <button
+          id="manualTimeButton"
+          class="main-button time-action"
+          onclick="setManualTime()">
+          🕐 Atur Waktu
+        </button>
+      </div>
+    </section>
+
+    <hr>
+
+    <section class="section">
+      <div class="section-title">
+        <strong>🎮 Mode Jam</strong>
+        <small>pilih mode</small>
+      </div>
+
+      <div class="mode-buttons">
+
+        <button class="mode-button active" data-mode="0" onclick="setMode(0)">
+          <span class="emoji">🕐</span>
+          Jam
+        </button>
+
+        <button class="mode-button" data-mode="1" onclick="setMode(1)">
+          <span class="emoji">⏱️</span>
+          Stopwatch
+        </button>
+
+        <button class="mode-button" data-mode="2" onclick="setMode(2)">
+          <span class="emoji">⏰</span>
+          Alarm
+        </button>
+
+      </div>
+
+      <div id="modeStatus" class="mode-status">
+        Mode aktif: Jam Biasa
+      </div>
+    </section>
+
+    <hr>
+
+    <section class="section">
+      <div class="section-title">
+        <strong>🎨 Wallpaper</strong>
+        <small>tampilan jam</small>
+      </div>
+
+      <select id="pilihWallpaper">
+        <option value="0">☀️🌙 Otomatis berdasarkan RTC</option>
+        <option value="1">☀️ Selalu Siang</option>
+        <option value="2">🌙 Selalu Malam</option>
+        <option value="3">🌆 Cyberpunk</option>
+      </select>
+
+      <button
+        id="wallpaperButton"
+        class="main-button"
+        onclick="ubahWallpaper()">
+        🎨 Kirim Wallpaper
+      </button>
+    </section>
+
+    <hr>
+
+    <section class="section">
+      <div class="section-title">
+        <strong>⏰ Alarm</strong>
+        <small>atur waktu alarm</small>
+      </div>
+
+      <div class="alarm-time-grid">
+        <input
+          type="number"
+          id="jamAlarm"
+          min="0"
+          max="23"
+          value="06"
+          placeholder="Jam"
+          aria-label="Jam alarm"
+        >
+
+        <span class="alarm-colon">:</span>
+
+        <input
+          type="number"
+          id="menitAlarm"
+          min="0"
+          max="59"
+          value="00"
+          placeholder="Menit"
+          aria-label="Menit alarm"
+        >
+      </div>
+
+      <button
+        id="alarmButton"
+        class="main-button"
+        onclick="setAlarm()">
+        ⏰ Simpan Alarm
+      </button>
+    </section>
+
+    <div class="status">
+      <span class="online-dot"></span>
+      Cloud Connected
+    </div>
+
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+</body>
+</html>
